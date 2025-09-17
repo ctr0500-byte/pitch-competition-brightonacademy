@@ -7,7 +7,109 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>/* ...omitted for brevity... */</style>
+  <style>
+    :root{
+      --accent:#2ECC71;
+      --accent-dark:#145A32;
+      --bg:#0b0f0c;
+      --text:#f7faf7;
+      --muted:#c7d1c9;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
+
+    header.site-header{position:sticky;top:0;z-index:50}
+    .navwrap{backdrop-filter:saturate(140%) blur(10px);background:rgba(20,20,20,.35);border-bottom:1px solid rgba(255,255,255,.08)}
+    .wrap{max-width:1200px;margin:0 auto;padding:0 22px}
+    .nav{display:flex;align-items:center;justify-content:space-between;height:72px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}
+    .brand img{height:38px;filter:drop-shadow(0 4px 14px rgba(0,0,0,.3))}
+    .brand span{opacity:.95}
+    .navlinks a{color:var(--text);text-decoration:none;margin-left:22px;font-weight:600;opacity:.9}
+    .navlinks a:hover{opacity:1}
+
+    .hero{position:relative;min-height:86vh;display:grid;place-items:center;overflow:hidden}
+    .hero::before{content:"";position:absolute;inset:0;background:url('Catalyst 2025.png') center/cover no-repeat;filter:saturate(120%) brightness(1.05)}
+    .hero::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 60% at 50% 40%, rgba(46,204,113,.55) 0%, rgba(0,0,0,.65) 60%, rgba(0,0,0,.85) 100%)}
+    .heroinner{position:relative;z-index:1;text-align:center;max-width:880px;padding:24px}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.06);backdrop-filter:blur(6px);font-weight:700;color:#eafff0}
+    h1.title{font-size:clamp(2.4rem,7vw,4.8rem);line-height:1.05;margin:18px 0 14px;font-weight:800;letter-spacing:-.5px}
+    .title .spark{background:linear-gradient(90deg,#ffffff,#d2ffe8 45%,#8ef5c3);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .subtitle{font-size:clamp(1.05rem,2vw,1.4rem);color:var(--muted);max-width:800px;margin:10px auto 0}
+
+    section.content{padding:60px 20px;text-align:center;max-width:860px;margin:0 auto}
+    section.content h2{font-size:2rem;margin-bottom:18px;color:var(--accent)}
+    section.content p{margin-bottom:18px;font-size:1.1rem;color:var(--muted)}
+    ul.pitch-points{text-align:left;list-style:none;margin:30px auto 0;max-width:760px;padding:0}
+    ul.pitch-points li{margin-bottom:14px;font-size:1.05rem;position:relative;padding-left:34px}
+    ul.pitch-points li::before{content:"✔️";position:absolute;left:0;top:0;font-size:1rem}
+
+    footer{border-top:1px solid rgba(255,255,255,.08);padding:30px 0;text-align:center;color:var(--muted)}
+  </style>
 </head>
-<body>Pitch page</body>
+<body>
+  <header class="site-header">
+    <div class="navwrap">
+      <div class="wrap">
+        <div class="nav">
+          <div class="brand">
+            <img src="ac98b777-f0df-481a-9d24-1948ce1852b0.png" alt="Brighton Academy Logo">
+            <span>Brighton Academy</span>
+          </div>
+          <nav class="navlinks">
+            <a href="#home">Pitch Info</a>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <div class="heroinner">
+        <span class="badge">Catalyst 2025 Pitching Competition</span>
+        <h1 class="title"><span class="spark">Get Ready for Career & Life</span></h1>
+        <p class="subtitle">Everything you need to craft and deliver a powerful 3-minute pitch on <strong>“The Cambodia I Want.”</strong></p>
+      </div>
+    </section>
+
+    <section class="content">
+      <h2>About the Competition</h2>
+      <p>Students will present a clear, inspiring 3-minute pitch describing the Cambodia they envision — and how they will contribute to it. Your vision should be ambitious yet realistic and achievable. The competition is designed to help you practice speaking with clarity, confidence, and purpose while sharing meaningful ideas for the country’s future.</p>
+
+      <h2>Pitch Structure</h2>
+      <p>Use this 3-step framework as your backbone. <em>The Hook is optional</em> — include it only if it makes your message stronger. The most important part is answering the two questions: <strong>What does the Cambodia you want look like?</strong> and <strong>How might you contribute to it?</strong></p>
+      <ul class="pitch-points">
+        <li><strong>1) What – The Vision:</strong> Describe the Cambodia you want. Paint a clear and vivid picture of its future.<br><em>Example:</em> “I imagine a Cambodia where every young person has access to quality education.”</li>
+        <li><strong>2) So What – Why It Matters:</strong> Explain why this vision is important and what problem it solves.<br><em>Example:</em> “Because without equal access to education, many young Cambodians will remain stuck in poverty, unable to build a better future.”</li>
+        <li><strong>3) Now What – Your Contribution:</strong> Share how you will act to make it happen.<br><em>Example:</em> “That’s why I plan to develop free online learning content in Khmer, so students in rural areas can learn anywhere, anytime.”</li>
+        <li>✨ <strong>Optional Hook & Call to Action:</strong> Start with a bold statement, story, or statistic; end by challenging or inspiring your audience.<br><em>Example:</em> “The Cambodia I want is not tomorrow’s dream — it starts with what I do today. And I’m ready to begin.”</li>
+      </ul>
+
+      <h2>Judging Criteria</h2>
+      <p>The judges will score your pitch out of 100 points, based on these four areas:</p>
+      <ul class="pitch-points">
+        <li>⏱️ <strong>Cadence (20 pts):</strong> Keep a steady rhythm and pace so your audience can follow every idea.</li>
+        <li>📝 <strong>Clarity (20 pts):</strong> Use a logical structure and clear language that makes your message easy to understand.</li>
+        <li>💪 <strong>Confidence (20 pts):</strong> Speak with presence, good posture, and eye contact to show conviction.</li>
+        <li>🌟 <strong>Content (40 pts):</strong> Share an original vision supported by a practical plan for making it real.</li>
+      </ul>
+
+      <h2>Delivery Tips</h2>
+      <ul class="pitch-points">
+        <li>📌 Keep your presentation within 3 minutes. Memorize key lines, but don’t read every word.</li>
+        <li>🎯 You may use one visual holding slide (16:9) and simple props if you wish — avoid overcrowding your slide. Submit it by <strong>Oct 25</strong>.</li>
+        <li>🙋 A brief Q&A (up to 2 minutes, max two questions per judge) may follow. Answers will not count toward your score but help clarify your ideas.</li>
+        <li>👩‍⚖️ There will be three judges who will provide instant feedback after your presentation.</li>
+        <li>🗓️ A prep session will be held on <strong>Oct 25</strong> — come to test your slide and rehearse at the venue.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Presented by <strong>Brighton Academy Catalyst Program</strong> • © 2025 Brighton Academy</p>
+    </div>
+  </footer>
+</body>
 </html>
