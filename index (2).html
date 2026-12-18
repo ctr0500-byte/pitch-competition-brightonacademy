@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>BB Attendance</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&display=swap">
+<style>
+  :root {
+    --navy: #1F3864;
+    --navy-2: #2B4A80;
+    --bg: #F3F5F9;
+    --card: #FFFFFF;
+    --text: #1B2330;
+    --muted: #6B7585;
+    --line: #E2E6EE;
+    --present: #1E8E4E;
+    --late: #C98A00;
+    --absent: #C93A3A;
+    --excused: #4C6FBF;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Khmer", "Khmer OS", sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  input { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* header */
+  .top { background: var(--navy); color: #fff; padding: 16px 16px 18px; position: sticky; top: 0; z-index: 5; }
+  .top h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: .2px; }
+  .top .sub { margin-top: 4px; font-size: 13px; opacity: .85; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.16); font-size: 12px; font-weight: 600; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; }
+
+  .wrap { padding: 14px 14px 120px; max-width: 640px; margin: 0 auto; }
+  .marker { font-size: 13px; color: var(--muted); margin: 2px 2px 12px; }
+  .marker b { color: var(--text); }
+  .marker button { color: var(--navy-2); font-weight: 600; padding: 0 2px; }
+  .warn { background: #FFF6E0; border: 1px solid #F1D48A; color: #6B4E00; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat { background: var(--card); border-radius: var(--radius); padding: 10px 12px; border: 1px solid var(--line); }
+  .stat .n { font-size: 22px; font-weight: 700; }
+  .stat .l { font-size: 12px; color: var(--muted); }
+
+  .section-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 16px 2px 8px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .class-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; text-align: left; min-height: 78px; display: flex; flex-direction: column; justify-content: space-between; }
+  .class-card:active { transform: scale(.98); }
+  .class-card .name { font-size: 20px; font-weight: 700; }
+  .class-card .meta { font-size: 12.5px; color: var(--muted); }
+  .class-card.done { border-color: #B9E2C9; background: #F2FBF5; }
+  .class-card.done .meta { color: var(--present); font-weight: 600; }
+  .class-card.part { border-color: #F1D48A; background: #FFFBEF; }
+  .class-card.noclass { grid-column: 1 / -1; border: 1.5px dashed #E0A54A; background: #FFF8EC; }
+  .class-card.noclass .name { font-size: 17px; }
+
+  /* class view */
+  .toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
+  .pill-btn { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 600; color: var(--navy); }
+  .saved-note { font-size: 12.5px; color: var(--muted); margin: 0 2px 10px; }
+  .boy { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 12px; margin-bottom: 8px; }
+  .boy .head { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  .boy .bname { font-weight: 650; font-size: 15.5px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .boy .bid { font-size: 11.5px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+  .badge { font-size: 10.5px; font-weight: 700; background: #E7EEFB; color: var(--excused); padding: 2px 6px; border-radius: 6px; margin-left: 4px; vertical-align: 1px; }
+  .badge.unsaved { background: #FFF1D6; color: #8A5B00; }
+  .edit-btn { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); font-size: 15px; flex: none; }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .seg button { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 0; font-size: 13px; font-weight: 650; color: var(--muted); background: #FAFBFC; }
+  .seg button.on[data-s="Present"] { background: var(--present); border-color: var(--present); color: #fff; }
+  .seg button.on[data-s="Late"]    { background: var(--late);    border-color: var(--late);    color: #fff; }
+  .seg button.on[data-s="Absent"]  { background: var(--absent);  border-color: var(--absent);  color: #fff; }
+  .seg button.on[data-s="Excused"] { background: var(--excused); border-color: var(--excused); color: #fff; }
+  .add-boy { width: 100%; border: 1.5px dashed #B8C2D6; border-radius: var(--radius); padding: 13px; color: var(--navy); font-weight: 650; background: transparent; margin-top: 4px; }
+
+  .bottom { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); z-index: 6; }
+  .bottom .inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .counts { flex: 1; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  .counts b { color: var(--text); font-size: 14px; }
+  .primary { background: var(--navy); color: #fff; border-radius: 12px; padding: 13px 22px; font-weight: 700; font-size: 15px; min-width: 120px; }
+  .primary:disabled { opacity: .5; }
+  .secondary { background: #EEF1F6; color: var(--navy); border-radius: 12px; padding: 13px 18px; font-weight: 650; }
+
+  /* modal */
+  .overlay { position: fixed; inset: 0; background: rgba(15,22,35,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: var(--card); width: 100%; max-width: 640px; border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .sheet h2 { margin: 0 0 4px; font-size: 18px; }
+  .sheet p { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 650; color: var(--muted); margin-bottom: 5px; }
+  .field input { width: 100%; padding: 12px; border: 1.5px solid var(--line); border-radius: 11px; background: #FAFBFC; font-size: 16px; }
+  .field input:focus { outline: none; border-color: var(--navy-2); background: #fff; }
+  .class-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .class-pick button { border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; background: #fff; }
+  .class-pick button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .sheet .actions { display: flex; gap: 10px; margin-top: 6px; }
+  .sheet .actions button { flex: 1; }
+  .dup { background: #FFF6E0; border: 1px solid #F1D48A; border-radius: 11px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px; }
+  .err { color: var(--absent); font-size: 13px; margin: -4px 0 10px; min-height: 0; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .match { background: #fff; border: 1px solid #EBDDB0; border-radius: 10px; padding: 9px 10px; margin-bottom: 7px; }
+  .match-btn { margin-top: 7px; width: 100%; background: var(--navy); color: #fff; border-radius: 9px; padding: 9px; font-weight: 650; font-size: 13.5px; }
+  .new-btn { width: 100%; margin-top: 4px; padding: 9px; border-radius: 9px; border: 1.5px dashed #C9B77A; color: #6B4E00; font-weight: 650; font-size: 13.5px; }
+  .match-btn:disabled, .new-btn:disabled { opacity: .5; }
+  .danger-link { display: block; width: 100%; margin-top: 14px; padding: 10px; color: var(--absent); font-weight: 650; font-size: 13.5px; text-align: center; }
+  .boy.flash { box-shadow: 0 0 0 3px #FFD54A; transition: box-shadow .3s; }
+
+  /* states */
+  .center { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .spinner { width: 30px; height: 30px; border: 3px solid #D5DBE6; border-top-color: var(--navy); border-radius: 50%; margin: 0 auto 12px; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: #1B2330; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; z-index: 30; max-width: 90vw; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  .toast.bad { background: var(--absent); }
+
+
+  /* tabs + stats */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: #E6EAF1; border-radius: 12px; padding: 3px; margin-bottom: 12px; }
+  .tabs button { padding: 9px 0; border-radius: 10px; font-weight: 700; font-size: 14px; color: var(--muted); }
+  .tabs button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .seg2 { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .seg2 button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 650; color: var(--muted); }
+  .seg2 button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .weeknav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .weeknav button { width: 42px; height: 42px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 18px; color: var(--navy); }
+  .weeknav button:disabled { opacity: .35; }
+  .weeknav .wk { text-align: center; flex: 1; }
+  .weeknav .wk b { display: block; font-size: 16px; }
+  .weeknav .wk span { font-size: 12.5px; color: var(--muted); }
+  .big { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .delta { font-size: 13px; font-weight: 700; }
+  .delta.up { color: var(--present); } .delta.down { color: var(--absent); }
+  .mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .mini div { background: #F6F8FB; border-radius: 10px; padding: 7px 4px; text-align: center; font-size: 11.5px; color: var(--muted); }
+  .mini b { display: block; font-size: 17px; color: var(--text); }
+  .barrow { display: grid; grid-template-columns: 64px 1fr 88px; gap: 8px; align-items: center; padding: 5px 0; font-size: 13.5px; }
+  .barrow .lbl { font-weight: 700; }
+  .barrow .track { background: #EEF1F6; border-radius: 6px; height: 12px; overflow: hidden; }
+  .barrow .fill { height: 100%; border-radius: 6px; background: var(--present); }
+  .barrow .fill.mid { background: var(--late); } .barrow .fill.low { background: var(--absent); }
+  .barrow .val { text-align: right; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .chart-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
+  .person { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; gap: 8px; }
+  .person:last-child { border-bottom: 0; }
+  .person button { color: var(--navy); font-weight: 650; text-align: left; flex: 1; }
+  .tag { font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+  .tag.a { background: #FBE3E3; color: var(--absent); } .tag.l { background: #FFF1D6; color: #8A5B00; }
+  .tag.e { background: #E7EEFB; color: var(--excused); } .tag.p { background: #E3F5EA; color: var(--present); }
+  .dates { display: flex; gap: 8px; margin-bottom: 10px; }
+  .dates label { flex: 1; font-size: 12px; color: var(--muted); font-weight: 650; }
+  .dates input { width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; background: #fff; }
+  .search { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; margin-bottom: 10px; background: #fff; }
+  .dots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .dot { width: 38px; text-align: center; font-size: 10px; color: var(--muted); }
+  .dot i { display: block; width: 22px; height: 22px; border-radius: 50%; margin: 0 auto 2px; background: #DDE2EA; }
+  .dot i.Present { background: var(--present); } .dot i.Late { background: var(--late); }
+  .dot i.Absent { background: var(--absent); } .dot i.Excused { background: var(--excused); }
+  .empty { color: var(--muted); font-size: 13.5px; padding: 4px 0; }
+
+  /* test mode */
+  body.test .top { background: #9A5B00; top: 32px; }
+  .test-banner { background: #FFD54A; color: #3D2B00; font-weight: 800; font-size: 13px; text-align: center; padding: 7px 10px; letter-spacing: .3px; position: sticky; top: 0; z-index: 7; height: 32px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="row-between">
+    <div style="min-width:0">
+      <h1 id="title">BB Attendance</h1>
+      <div class="sub" id="subtitle"></div>
+    </div>
+    <button class="icon-btn" id="topBtn" aria-label="Refresh">↻</button>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <div class="center"><div class="spinner"></div>Loading…</div>
+</main>
+
+<div class="bottom hidden" id="bottomBar">
+  <div class="inner">
+    <div class="counts" id="counts"></div>
+    <button class="primary" id="saveBtn">Save</button>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+/* ===== Settings ===== */
+// Paste the Web app URL from Apps Script (Deploy > Manage deployments) between the quotes.
+const API_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbzn9otcLNQelFEhypYC8gZ7LTICAjtPL3fg685ay3EEnNPqOdSgtmPSMxG4B-cNI-X0BQ/exec';
+
+/* ===== Setup ===== */
+const params = new URLSearchParams(location.search);
+const API_URL = params.get('api') || API_URL_DEFAULT;
+const TEST_MODE = !!params.get('api');
+if (TEST_MODE) {
+  document.body.classList.add('test');
+  document.body.insertAdjacentHTML('afterbegin',
+    '<div class="test-banner">⚠️ TEST MODE · saves to the TEST Sheet</div>');
+}
+const STATUSES = ['Present', 'Late', 'Absent', 'Excused'];
+const NO_CLASS = '__none';
+const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData !== undefined
+  ? window.Telegram.WebApp : null;
+
+if (tg) {
+  try { tg.ready(); tg.expand(); tg.setHeaderColor('#1F3864'); tg.setBackgroundColor('#F3F5F9'); } catch (_) {}
+}
+
+const state = {
+  data: null,          // from init
+  view: 'home',        // 'home' | 'class'
+  cls: null,           // current class key
+  draft: {},           // boyId -> status (for current class)
+  saving: false,
+  st: { data: null, mode: 'week', week: null, preset: 'last4', from: '', to: '', q: '' },
+};
+
+/* ===== Who is marking ===== */
+function markerName() {
+  const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (u && (u.first_name || u.username)) {
+    return [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username;
+  }
+  try { return localStorage.getItem('bb_marker') || ''; } catch (_) { return ''; }
+}
+function fromTelegram() {
+  return !!(tg && tg.initDataUnsafe && tg.initDataUnsafe.user);
+}
+
+/* ===== API ===== */
+async function apiGet(params) {
+  const url = API_URL + '?' + new URLSearchParams(params).toString();
+  const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Something went wrong');
+  return j.data;
+}
+async function apiPost(body) {
+  // text/plain body keeps this a "simple" request, which Apps Script accepts from any site.
+  const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify(body) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Something went wrong');
+  return j.data;
+}
+
+/* ===== Helpers ===== */
+const $ = (s) => document.querySelector(s);
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function prettyDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+function haptic(type) {
+  try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(type || 'light'); } catch (_) {}
+}
+function toast(msg, bad) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (bad ? ' bad' : '');
+  el.textContent = msg;
+  $('#toastRoot').appendChild(el);
+  setTimeout(() => el.remove(), bad ? 4000 : 2200);
+}
+function boysIn(key) {
+  return state.data.boys
+    .filter(b => (key === NO_CLASS ? !b.cls : b.cls === key))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+function classLabel(key) { return key === NO_CLASS ? 'No class yet' : key; }
+function isPresent(s) { return s === 'Present' || s === 'Late'; }
+function normName(s) { return String(s || '').toLowerCase().replace(/[\s\-\.\u200B-\u200D\uFEFF]/g, ''); }
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function similar(a, b) {
+  const x = normName(a), y = normName(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  if (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x))) return true;
+  // Romanised Khmer names are spelled many ways, so allow about 1 slip per 4 letters.
+  const allowed = Math.max(2, Math.floor(Math.min(x.length, y.length) / 4));
+  if (Math.min(x.length, y.length) >= 5 && lev(x, y) <= allowed) return true;
+  // Word by word: "Sovannia khemra" vs "Sowwania Khemara".
+  const wa = String(a).toLowerCase().trim().split(/\s+/), wb = String(b).toLowerCase().trim().split(/\s+/);
+  if (wa.length < 2 || wa.length !== wb.length) return false;
+  return wa.every((w, i) => lev(w, wb[i]) <= Math.max(1, Math.ceil(Math.min(w.length, wb[i].length) / 3)));
+}
+function knownClasses() {
+  const set = new Set(state.data.classes);
+  ['6A','6B','6C','7A','7B','8A','8B','9A','9B','10A','10B','11A','11B'].forEach(c => set.add(c));
+  return [...set].sort((a, b) => (parseInt(a) - parseInt(b)) || a.localeCompare(b));
+}
+
+/* ===== Load ===== */
+async function load(keepView) {
+  if (!API_URL || API_URL.includes('PASTE_YOUR')) {
+    $('#app').innerHTML = `<div class="center"><b>Almost there.</b><br>Open index.html and paste your Apps Script Web app URL into <code>API_URL_DEFAULT</code>.</div>`;
+    return;
+  }
+  if (!keepView) $('#app').innerHTML = '<div class="center"><div class="spinner"></div>Loading…</div>';
+  try {
+    state.data = await apiGet({ action: 'init' });
+    if (!markerName()) return askName(() => render());
+    render();
+  } catch (e) {
+    $('#app').innerHTML = `<div class="center">Couldn't load the list.<br><small>${esc(e.message)}</small><br><br><button class="pill-btn" onclick="load()">Try again</button></div>`;
+  }
+}
+
+function render() {
+  if (state.view === 'class') renderClass();
+  else if (state.view === 'stats') renderStats();
+  else renderHome();
+}
+
+/* ===== Home ===== */
+function renderHome() {
+  state.view = 'home';
+  const d = state.data;
+  $('#title').textContent = 'BB Attendance';
+  $('#subtitle').innerHTML = `${esc(prettyDate(d.date))} <span class="chip">${esc(d.session.type)}</span>`;
+  $('#topBtn').textContent = '↻'; $('#topBtn').setAttribute('aria-label', 'Refresh');
+  $('#bottomBar').classList.add('hidden');
+  if (tg) try { tg.BackButton.hide(); } catch (_) {}
+
+  const marks = d.marks;
+  const total = d.boys.length;
+  const present = d.boys.filter(b => marks[b.id] && isPresent(marks[b.id].status)).length;
+  const keys = d.classes.slice();
+  const noClass = boysIn(NO_CLASS);
+  const allKeys = (noClass.length ? [NO_CLASS] : []).concat(keys);
+  const doneCount = allKeys.filter(k => { const bs = boysIn(k); return bs.length && bs.every(b => marks[b.id]); }).length;
+
+  let html = tabsHtml('mark');
+  html += `<div class="marker">Marking as <b>${esc(markerName())}</b>${fromTelegram() ? '' : ' <button onclick="askName(render)">change</button>'}</div>`;
+  if (!d.session.listed) {
+    html += `<div class="warn">Today isn't in the Sessions tab. It will be saved as a <b>Parade</b>.</div>`;
+  }
+  html += `<div class="stats">
+    <div class="stat"><div class="n">${present}</div><div class="l">present today</div></div>
+    <div class="stat"><div class="n">${doneCount}/${allKeys.length}</div><div class="l">classes marked</div></div>
+    <div class="stat"><div class="n">${total}</div><div class="l">boys on roster</div></div>
+  </div>`;
+
+  html += `<div class="section-title">Pick a class</div><div class="grid">`;
+  allKeys.forEach(k => {
+    const bs = boysIn(k);
+    const marked = bs.filter(b => marks[b.id]);
+    const pres = marked.filter(b => isPresent(marks[b.id].status)).length;
+    let cls = 'class-card', meta;
+    if (k === NO_CLASS) cls += ' noclass';
+    if (bs.length && marked.length === bs.length) { cls += ' done'; meta = `✅ ${pres}/${bs.length} present`; }
+    else if (marked.length) { cls += ' part'; meta = `◐ ${marked.length}/${bs.length} marked`; }
+    else meta = `${bs.length} boy${bs.length === 1 ? '' : 's'} · not marked`;
+    if (k === NO_CLASS && !(bs.length && marked.length === bs.length)) meta += ' · tap ✎ to set class';
+    html += `<button class="${cls}" onclick="openClass('${esc(k)}')"><div class="name">${esc(classLabel(k))}</div><div class="meta">${meta}</div></button>`;
+  });
+  html += `</div>`;
+  html += `<button class="add-boy" style="margin-top:14px" onclick="openBoyForm(null, '')">+ Add new boy</button>`;
+  $('#app').innerHTML = html;
+}
+
+/* ===== Class view ===== */
+function openClass(key, keepDraft) {
+  state.view = 'class';
+  state.cls = key;
+  const bs = boysIn(key);
+  const old = keepDraft ? state.draft : {};
+  state.draft = {};
+  bs.forEach(b => {
+    state.draft[b.id] = old[b.id] || (state.data.marks[b.id] && state.data.marks[b.id].status) || 'Present';
+  });
+  if (tg) try { tg.BackButton.show(); } catch (_) {}
+  window.scrollTo(0, 0);
+  renderClass();
+}
+
+function lastSavedNote(bs) {
+  const marks = state.data.marks;
+  const saved = bs.filter(b => marks[b.id]);
+  if (!saved.length) return 'Not marked yet today.';
+  const latest = saved.map(b => marks[b.id]).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+  const part = saved.length < bs.length ? ` (${saved.length} of ${bs.length} boys)` : '';
+  return `Saved by <b>${esc(latest.by)}</b> at ${esc(latest.at)}${part}. Saving again updates it.`;
+}
+
+function isDirty() {
+  if (state.view !== 'class') return false;
+  return boysIn(state.cls).some(b => {
+    const m = state.data.marks[b.id];
+    return !m || m.status !== state.draft[b.id];
+  });
+}
+
+function renderClass() {
+  const key = state.cls;
+  const bs = boysIn(key);
+  $('#title').textContent = classLabel(key);
+  $('#subtitle').innerHTML = `${esc(prettyDate(state.data.date))} <span class="chip">${esc(state.data.session.type)}</span>`;
+  $('#topBtn').textContent = '←'; $('#topBtn').setAttribute('aria-label', 'Back');
+
+  let html = `<div class="saved-note">${lastSavedNote(bs)}</div>`;
+  if (key === NO_CLASS) html += `<div class="warn">These boys have no class yet. Tap ✎ next to a name to set his class.</div>`;
+  if (bs.length) {
+    html += `<div class="toolbar"><button class="pill-btn" onclick="setAll('Present')">All present</button></div>`;
+  } else {
+    html += `<div class="center" style="padding:30px 10px">No boys here yet.</div>`;
+  }
+  bs.forEach(b => {
+    const s = state.draft[b.id];
+    const saved = state.data.marks[b.id];
+    const unsaved = !saved || saved.status !== s;
+    html += `<div class="boy" id="boy-${esc(b.id)}">
+      <div class="head">
+        <div class="bname">${esc(b.name)}<span class="bid">${esc(b.id)}</span>${b.isNew ? '<span class="badge">NEW</span>' : ''}${unsaved ? '<span class="badge unsaved">not saved</span>' : ''}</div>
+        <button class="edit-btn" aria-label="Edit ${esc(b.name)}" onclick="openBoyForm('${esc(b.id)}')">✎</button>
+      </div>
+      <div class="seg">${STATUSES.map(st => `<button data-s="${st}" class="${st === s ? 'on' : ''}" onclick="setStatus('${esc(b.id)}','${st}')">${st}</button>`).join('')}</div>
+    </div>`;
+  });
+  html += `<button class="add-boy" onclick="openBoyForm(null, '${esc(key === NO_CLASS ? '' : key)}')">+ Add new boy${key === NO_CLASS ? '' : ' to ' + esc(key)}</button>`;
+  $('#app').innerHTML = html;
+  updateBottom();
+}
+
+function setStatus(id, s) {
+  state.draft[id] = s;
+  haptic();
+  const card = document.getElementById('boy-' + id);
+  if (card) {
+    card.querySelectorAll('.seg button').forEach(btn => btn.classList.toggle('on', btn.dataset.s === s));
+    const saved = state.data.marks[id];
+    const nameEl = card.querySelector('.bname');
+    const badge = nameEl.querySelector('.unsaved');
+    const unsaved = !saved || saved.status !== s;
+    if (unsaved && !badge) nameEl.insertAdjacentHTML('beforeend', '<span class="badge unsaved">not saved</span>');
+    if (!unsaved && badge) badge.remove();
+  }
+  updateBottom();
+}
+function setAll(s) {
+  boysIn(state.cls).forEach(b => { state.draft[b.id] = s; });
+  renderClass();
+}
+
+function updateBottom() {
+  const bs = boysIn(state.cls);
+  if (!bs.length) { $('#bottomBar').classList.add('hidden'); return; }
+  const c = { Present: 0, Late: 0, Absent: 0, Excused: 0 };
+  bs.forEach(b => c[state.draft[b.id]]++);
+  $('#counts').innerHTML = `<b>${c.Present + c.Late}/${bs.length} present</b><br>${c.Late} late · ${c.Absent} absent · ${c.Excused} excused`;
+  const dirty = isDirty();
+  const btn = $('#saveBtn');
+  btn.disabled = state.saving || !dirty;
+  btn.textContent = state.saving ? 'Saving…' : (dirty ? 'Save' : 'Saved ✓');
+  $('#bottomBar').classList.remove('hidden');
+}
+
+async function saveClass() {
+  if (state.saving || !isDirty()) return;
+  const bs = boysIn(state.cls);
+  state.saving = true; updateBottom();
+  try {
+    const marks = bs.map(b => ({ id: b.id, status: state.draft[b.id] }));
+    const res = await apiPost({ action: 'save', date: state.data.date, by: markerName(), marks });
+    const at = String(res.at).slice(11, 16);
+    marks.forEach(m => { state.data.marks[m.id] = { status: m.status, by: res.by, at }; });
+    state.data.session.listed = true;
+    const pres = marks.filter(m => isPresent(m.status)).length;
+    try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); } catch (_) {}
+    toast(`Saved ${classLabel(state.cls)}: ${pres}/${marks.length} present`);
+    state.st.data = null; // stats will reload with the new marks
+    state.saving = false;
+    renderHome();
+    window.scrollTo(0, 0);
+  } catch (e) {
+    state.saving = false; updateBottom();
+    toast('Not saved: ' + e.message, true);
+  }
+}
+
+function askConfirm(msg, cb) {
+  if (tg && fromTelegram() && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) {
+    try { return tg.showConfirm(msg, ok => cb(ok)); } catch (_) {}
+  }
+  cb(window.confirm(msg));
+}
+function goBack() {
+  if (state.view !== 'class') return;
+  if (!isDirty()) return renderHome();
+  askConfirm('You have changes that are not saved. Leave this class anyway?', ok => { if (ok) renderHome(); });
+}
+
+/* ===== Add / edit boy ===== */
+function openBoyForm(id, presetClass) {
+  const boy = id ? state.data.boys.find(b => b.id === id) : null;
+  const cls = boy ? (boy.cls || '') : (presetClass || '');
+  const title = boy ? 'Edit boy' : 'Add new boy';
+  const sub = boy ? `${esc(boy.id)}. Changes save to the Roster tab.` : 'He will be marked Present for today.';
+  $('#modalRoot').innerHTML = `
+  <div class="overlay" onclick="if(event.target===this)closeModal()">
+    <div class="sheet">
+      <h2>${title}</h2><p>${sub}</p>
+      <div id="dupBox"></div>
+      <div class="field"><label for="fName">Name (English if he has one)</label>
+        <input id="fName" autocomplete="off" value="${esc(boy ? boy.name : '')}" placeholder="e.g. Sok Dara"></div>
+      <div class="field"><label for="fClass">Class</label>
+        <input id="fClass" autocomplete="off" value="${esc(cls)}" placeholder="e.g. 7A" style="text-transform:uppercase">
+        <div class="class-pick">${knownClasses().map(c => `<button type="button" class="${c === cls ? 'on' : ''}" onclick="pickClass('${c}')">${c}</button>`).join('')}</div>
+      </div>
+      <div class="err" id="fErr"></div>
+      <div class="actions">
+        <button class="secondary" onclick="closeModal()">Cancel</button>
+        <button class="primary" id="fSave" onclick="submitBoy('${boy ? esc(boy.id) : ''}', false)">${boy ? 'Save changes' : 'Add boy'}</button>
+      </div>
+      ${boy ? `<button class="danger-link" onclick="removeBoy('${esc(boy.id)}')">Not a BB boy? Remove from the list</button>` : ''}
+    </div>
+  </div>`;
+  setTimeout(() => { const el = boy ? $('#fClass') : $('#fName'); el && el.focus(); }, 50);
+}
+function pickClass(c) {
+  $('#fClass').value = c;
+  document.querySelectorAll('.class-pick button').forEach(b => b.classList.toggle('on', b.textContent === c));
+}
+function closeModal() { $('#modalRoot').innerHTML = ''; }
+
+async function submitBoy(id, force) {
+  const name = $('#fName').value.replace(/\s+/g, ' ').trim();
+  const cls = $('#fClass').value.toUpperCase().replace(/\s+/g, '');
+  const err = $('#fErr');
+  err.textContent = '';
+  if (!name) { err.textContent = 'Please type his name.'; return; }
+  if (!/^\d{1,2}[A-Z]$/.test(cls)) { err.textContent = 'Class should look like 7A or 10B.'; return; }
+
+  if (!id && !force) {
+    const matches = state.data.boys.filter(b => similar(b.name, name));
+    if (matches.length) {
+      const rows = matches.map(m => {
+        const where = m.cls || 'no class';
+        const action = m.cls === cls
+          ? `<button class="match-btn" onclick="showBoy('${esc(m.id)}')">He's already in ${esc(cls)}: show him</button>`
+          : `<button class="match-btn" onclick="moveBoyHere('${esc(m.id)}','${esc(cls)}')">Move him to ${esc(cls)} and mark Present</button>`;
+        return `<div class="match"><div><b>${esc(m.name)}</b> <span class="muted">${esc(m.id)} · ${esc(where)}</span></div>${action}</div>`;
+      }).join('');
+      $('#dupBox').innerHTML = `<div class="dup"><b>Is he already on the list?</b>
+        <div class="muted" style="margin:2px 0 8px">Pick him below instead of adding him again.</div>
+        ${rows}
+        <button class="new-btn" onclick="submitBoy('', true)">None of these. Add a new boy</button></div>`;
+      return;
+    }
+  }
+
+  const btn = $('#fSave');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    if (id) {
+      await apiPost({ action: 'editBoy', id, name, cls, by: markerName(), date: state.data.date });
+      toast(`Updated ${name} (${cls})`);
+    } else {
+      const res = await apiPost({ action: 'addBoy', name, cls, by: markerName(), date: state.data.date, force: true });
+      if (res.duplicate) throw new Error('A boy with a similar name already exists.');
+      toast(`Added ${name} to ${cls} and marked Present`);
+    }
+    closeModal();
+    const keepDraft = state.view === 'class' ? Object.assign({}, state.draft) : null;
+    state.data = await apiGet({ action: 'init' });
+    if (keepDraft) {
+      // Stay in the same class; boys who moved out disappear, the rest keep their taps.
+      const stillHere = boysIn(state.cls);
+      if (!stillHere.length && state.cls === NO_CLASS) return renderHome();
+      state.draft = keepDraft;
+      openClass(state.cls, true);
+    } else {
+      renderHome();
+    }
+  } catch (e) {
+    btn.disabled = false; btn.textContent = id ? 'Save changes' : 'Add boy';
+    err.textContent = e.message;
+  }
+}
+
+async function refreshKeepingView() {
+  state.st.data = null;
+  const keepDraft = state.view === 'class' ? Object.assign({}, state.draft) : null;
+  state.data = await apiGet({ action: 'init' });
+  if (keepDraft) {
+    if (!boysIn(state.cls).length && state.cls === NO_CLASS) return renderHome();
+    state.draft = keepDraft;
+    openClass(state.cls, true);
+  } else {
+    renderHome();
+  }
+}
+
+/* Existing boy turned up in another class: move him and mark him present. */
+async function moveBoyHere(id, cls) {
+  const boy = state.data.boys.find(b => b.id === id);
+  document.querySelectorAll('.match-btn, .new-btn').forEach(b => b.disabled = true);
+  try {
+    await apiPost({ action: 'moveBoy', id, cls, status: 'Present', by: markerName(), date: state.data.date });
+    closeModal();
+    toast(`${boy ? boy.name : id} moved to ${cls} and marked Present`);
+    if (state.view === 'class' && state.cls === cls) state.draft[id] = 'Present';
+    await refreshKeepingView();
+  } catch (e) {
+    document.querySelectorAll('.match-btn, .new-btn').forEach(b => b.disabled = false);
+    $('#fErr').textContent = e.message;
+  }
+}
+
+/* The boy is already in this class: close the form and point at him. */
+function showBoy(id) {
+  closeModal();
+  const card = document.getElementById('boy-' + id);
+  if (card) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('flash');
+    setTimeout(() => card.classList.remove('flash'), 1600);
+  }
+}
+
+/* Not a BB boy: hide him (Active = No). Earlier history stays in the Sheet. */
+function removeBoy(id) {
+  const boy = state.data.boys.find(b => b.id === id);
+  const name = boy ? boy.name : id;
+  askConfirm(`Remove ${name} from the list? Use this only if he is not a BB boy or was added twice. His mark for today is removed too.`, async ok => {
+    if (!ok) return;
+    try {
+      await apiPost({ action: 'removeBoy', id, by: markerName(), date: state.data.date });
+      closeModal();
+      delete state.draft[id];
+      toast(`${name} removed from the list`);
+      await refreshKeepingView();
+    } catch (e) {
+      $('#fErr').textContent = e.message;
+    }
+  });
+}
+
+/* ===== Name prompt (only when not opened from Telegram) ===== */
+function askName(after) {
+  const cur = markerName();
+  $('#modalRoot').innerHTML = `
+  <div class="overlay"><div class="sheet">
+    <h2>Who is marking?</h2><p>Your name is saved with the attendance.</p>
+    <div class="field"><label for="mName">Your name</label><input id="mName" value="${esc(cur)}" placeholder="e.g. Ratanak"></div>
+    <div class="err" id="mErr"></div>
+    <div class="actions"><button class="primary" onclick="saveName()">Continue</button></div>
+  </div></div>`;
+  window._afterName = after;
+  setTimeout(() => $('#mName') && $('#mName').focus(), 50);
+}
+function saveName() {
+  const v = $('#mName').value.trim();
+  if (!v) { $('#mErr').textContent = 'Please type your name.'; return; }
+  try { localStorage.setItem('bb_marker', v); } catch (_) {}
+  closeModal();
+  (window._afterName || render)();
+}
+
+/* ===== Tabs ===== */
+function tabsHtml(on) {
+  return `<div class="tabs">
+    <button class="${on === 'mark' ? 'on' : ''}" onclick="${on === 'mark' ? '' : 'renderHome()'}">✅ Attendance</button>
+    <button class="${on === 'stats' ? 'on' : ''}" onclick="${on === 'stats' ? '' : 'openStats()'}">📊 Stats</button>
+  </div>`;
+}
+
+/* ===== Stats ===== */
+const SHORT = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+const pct = (p, a) => (p + a ? Math.round(100 * p / (p + a)) : 0);
+function sortCls(list) { return list.sort((a, b) => (parseInt(a) || 99) - (parseInt(b) || 99) || a.localeCompare(b)); }
+
+async function openStats(force) {
+  state.view = 'stats';
+  if (tg) try { tg.BackButton.hide(); } catch (_) {}
+  $('#bottomBar').classList.add('hidden');
+  $('#topBtn').textContent = '↻'; $('#topBtn').setAttribute('aria-label', 'Refresh');
+  if (!state.st.data || force) {
+    $('#app').innerHTML = tabsHtml('stats') + '<div class="center"><div class="spinner"></div>Loading stats…</div>';
+    try {
+      state.st.data = await apiGet({ action: 'stats' });
+    } catch (e) {
+      $('#app').innerHTML = tabsHtml('stats') + `<div class="center">Couldn't load stats.<br><small>${esc(e.message)}</small></div>`;
+      return;
+    }
+  }
+  renderStats();
+}
+
+/* Turn raw records into lookups once per render. */
+function statsModel() {
+  const d = state.st.data;
+  const byDate = {};          // date -> [{id,status,cls}]
+  const byBoy = {};           // id -> {date: status}
+  d.records.forEach(([date, id, status, cls]) => {
+    (byDate[date] = byDate[date] || []).push({ id, status, cls });
+    (byBoy[id] = byBoy[id] || {})[date] = status;
+  });
+  const dates = Object.keys(byDate).sort();
+  const boys = {}; d.boys.forEach(b => { boys[b.id] = b; });
+  return { d, byDate, byBoy, dates, boys };
+}
+
+function countDay(list) {
+  const c = { Present: 0, Late: 0, Absent: 0, Excused: 0 };
+  (list || []).forEach(r => { if (c[r.status] !== undefined) c[r.status]++; });
+  c.in = c.Present + c.Late;
+  c.rate = pct(c.in, c.Absent);
+  return c;
+}
+
+function rangeDates(m) {
+  const st = state.st;
+  if (st.preset === 'all') return m.dates.slice();
+  if (st.preset === 'last4') return m.dates.slice(-4);
+  if (st.preset === 'last8') return m.dates.slice(-8);
+  const from = st.from || m.dates[0] || '', to = st.to || m.dates[m.dates.length - 1] || '';
+  return m.dates.filter(x => x >= from && x <= to);
+}
+
+function renderStats() {
+  state.view = 'stats';
+  const m = statsModel();
+  const st = state.st;
+  $('#title').textContent = 'BB Stats';
+  $('#subtitle').innerHTML = `${m.dates.length} session${m.dates.length === 1 ? '' : 's'} recorded`;
+
+  let html = tabsHtml('stats');
+  html += `<input class="search" placeholder="🔍 Find a boy…" value="${esc(st.q)}" oninput="state.st.q=this.value; renderStatsSearch()">`;
+  html += `<div id="searchOut"></div>`;
+  html += `<div class="seg2">
+    <button class="${st.mode === 'week' ? 'on' : ''}" onclick="state.st.mode='week'; renderStats()">Weekly</button>
+    <button class="${st.mode === 'range' ? 'on' : ''}" onclick="state.st.mode='range'; renderStats()">Date range & trend</button>
+  </div>`;
+
+  if (!m.dates.length) {
+    html += `<div class="card empty">No attendance saved yet.</div>`;
+  } else if (st.mode === 'week') {
+    html += weekHtml(m);
+  } else {
+    html += rangeHtml(m);
+  }
+  $('#app').innerHTML = html;
+  renderStatsSearch();
+}
+
+/* ---- Weekly ---- */
+function weekHtml(m) {
+  const st = state.st;
+  if (!st.week || !m.byDate[st.week]) st.week = m.dates[m.dates.length - 1];
+  const i = m.dates.indexOf(st.week);
+  const day = m.byDate[st.week];
+  const c = countDay(day);
+  const prev = i > 0 ? countDay(m.byDate[m.dates[i - 1]]) : null;
+  const diff = prev ? c.in - prev.in : null;
+  const type = m.d.sessions[st.week] || 'Parade';
+
+  let h = `<div class="weeknav">
+    <button ${i <= 0 ? 'disabled' : ''} onclick="state.st.week='${m.dates[i - 1] || ''}'; renderStats()">◀</button>
+    <div class="wk"><b>${esc(prettyDate(st.week))}</b><span>${esc(type)} · week ${i + 1} of ${m.dates.length}</span></div>
+    <button ${i >= m.dates.length - 1 ? 'disabled' : ''} onclick="state.st.week='${m.dates[i + 1] || ''}'; renderStats()">▶</button>
+  </div>`;
+
+  h += `<div class="card"><div class="row-between"><div><div class="big">${c.in}</div><div class="muted">boys present (${c.rate}%)</div></div>
+    ${diff === null ? '' : `<div class="delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲ +' + diff : diff < 0 ? '▼ ' + diff : '＝ same'} vs ${esc(SHORT(m.dates[i - 1]))}</div>`}</div>
+    <div class="mini"><div><b>${c.Present}</b>present</div><div><b>${c.Late}</b>late</div><div><b>${c.Absent}</b>absent</div><div><b>${c.Excused}</b>excused</div></div></div>`;
+
+  // by class that week
+  const cls = {};
+  day.forEach(r => { const k = r.cls || 'No class'; (cls[k] = cls[k] || []).push(r); });
+  const marked = sortCls(Object.keys(cls));
+  const allNow = new Set(m.d.boys.filter(b => b.active).map(b => b.cls || 'No class'));
+  const notMarked = sortCls([...allNow].filter(k => !cls[k]));
+  h += `<div class="card"><h3>By class</h3>${marked.map(k => barRow(k, countDay(cls[k]))).join('')}
+    ${notMarked.length ? `<div class="muted" style="margin-top:6px">Not marked: ${notMarked.map(esc).join(', ')}</div>` : ''}</div>`;
+
+  // who was missing
+  const miss = day.filter(r => r.status !== 'Present').sort((a, b) => (a.status + a.cls).localeCompare(b.status + b.cls));
+  h += `<div class="card"><h3>Not present or late (${miss.length})</h3>${miss.length ? miss.map(r => personRow(m, r.id, r.status, r.cls)).join('') : '<div class="empty">Everyone marked was present. 🎉</div>'}</div>`;
+  return h;
+}
+
+/* ---- Range & trend ---- */
+function rangeHtml(m) {
+  const st = state.st;
+  const dates = rangeDates(m);
+  let h = `<div class="seg2">
+    ${[['last4', 'Last 4'], ['last8', 'Last 8'], ['all', 'Whole year'], ['custom', 'Pick dates']].map(([k, l]) =>
+      `<button class="${st.preset === k ? 'on' : ''}" onclick="state.st.preset='${k}'; renderStats()">${l}</button>`).join('')}
+  </div>`;
+  if (st.preset === 'custom') {
+    h += `<div class="dates">
+      <label>From<input type="date" value="${esc(st.from || m.dates[0])}" onchange="state.st.from=this.value; renderStats()"></label>
+      <label>To<input type="date" value="${esc(st.to || m.dates[m.dates.length - 1])}" onchange="state.st.to=this.value; renderStats()"></label>
+    </div>`;
+  }
+  if (!dates.length) return h + `<div class="card empty">No sessions between those dates.</div>`;
+
+  const days = dates.map(dt => ({ dt, c: countDay(m.byDate[dt]) }));
+  const tot = days.reduce((a, x) => ({ in: a.in + x.c.in, ab: a.ab + x.c.Absent, late: a.late + x.c.Late }), { in: 0, ab: 0, late: 0 });
+  const avg = Math.round(tot.in / days.length);
+  const best = days.reduce((a, x) => (x.c.in > a.c.in ? x : a), days[0]);
+  const first = days[0].c.in, lastV = days[days.length - 1].c.in;
+  const trend = days.length < 2 ? '' : lastV > first ? `<span class="delta up">▲ up ${lastV - first} since ${esc(SHORT(days[0].dt))}</span>`
+    : lastV < first ? `<span class="delta down">▼ down ${first - lastV} since ${esc(SHORT(days[0].dt))}</span>` : `<span class="delta">＝ steady</span>`;
+
+  h += `<div class="card"><div class="row-between"><div><div class="big">${avg}</div><div class="muted">average present per session</div></div><div style="text-align:right">${trend}</div></div>
+    <div class="mini"><div><b>${days.length}</b>sessions</div><div><b>${pct(tot.in, tot.ab)}%</b>rate</div><div><b>${best.c.in}</b>best (${esc(SHORT(best.dt))})</div><div><b>${tot.late}</b>lates</div></div></div>`;
+
+  h += `<div class="card"><h3>Trend: boys present</h3><div class="chart-wrap">${trendSvg(days)}</div></div>`;
+
+  // by class across the range
+  const cls = {};
+  dates.forEach(dt => m.byDate[dt].forEach(r => { const k = r.cls || 'No class'; (cls[k] = cls[k] || []).push(r); }));
+  h += `<div class="card"><h3>By class (${esc(SHORT(dates[0]))} – ${esc(SHORT(dates[dates.length - 1]))})</h3>${sortCls(Object.keys(cls)).map(k => barRow(k, countDay(cls[k]))).join('')}</div>`;
+
+  // follow-up: absent 2+ in a row up to the end of the range
+  const end = dates[dates.length - 1];
+  const follow = m.d.boys.filter(b => b.active).map(b => ({ b, n: streakTo(m, b.id, end) })).filter(x => x.n >= 2).sort((a, b) => b.n - a.n);
+  h += `<div class="card"><h3>🔔 Needs follow-up (${follow.length})</h3>${follow.length ? follow.map(x => personRow(m, x.b.id, `${x.n} in a row`, x.b.cls, 'a')).join('') : '<div class="empty">Nobody has missed 2 sessions in a row. 🙌</div>'}</div>`;
+
+  // perfect attendance in range
+  const perfect = m.d.boys.filter(b => b.active).filter(b => {
+    const got = dates.filter(dt => m.byBoy[b.id] && m.byBoy[b.id][dt] && m.byBoy[b.id][dt] !== 'Excused');
+    return got.length >= 2 && got.every(dt => isPresent(m.byBoy[b.id][dt]));
+  });
+  const showAll = state.st.allPerfect, shown = showAll ? perfect : perfect.slice(0, 8);
+  h += `<div class="card"><h3>🔥 Never missed (${perfect.length})</h3>${perfect.length ? shown.map(b => personRow(m, b.id, 'all present', b.cls, 'p')).join('') : '<div class="empty">Needs at least 2 sessions in the range.</div>'}
+    ${perfect.length > 8 ? `<button class="pill-btn" style="margin-top:8px" onclick="state.st.allPerfect=${!showAll}; renderStats()">${showAll ? 'Show fewer' : 'Show all ' + perfect.length}</button>` : ''}</div>`;
+  return h;
+}
+
+function trendSvg(days) {
+  const n = days.length, colW = 46, H = 170, top = 22, bottom = 34, w = Math.max(n * colW + 10, 300);
+  const max = Math.max(1, ...days.map(x => x.c.in + x.c.Absent));
+  const y = v => top + (H - top - bottom) * (1 - v / max);
+  let s = `<svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" font-family="inherit">`;
+  const pts = [];
+  days.forEach((x, i) => {
+    const cx = 10 + i * colW + colW / 2;
+    const yIn = y(x.c.in), base = y(0);
+    s += `<rect x="${cx - 14}" y="${yIn}" width="28" height="${base - yIn}" rx="5" fill="#1F3864"/>`;
+    s += `<text x="${cx}" y="${yIn - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#1B2330">${x.c.in}</text>`;
+    s += `<text x="${cx}" y="${H - 18}" text-anchor="middle" font-size="10" fill="#6B7585">${esc(SHORT(x.dt))}</text>`;
+    s += `<text x="${cx}" y="${H - 5}" text-anchor="middle" font-size="9.5" fill="#6B7585">${x.c.rate}%</text>`;
+    pts.push(`${cx},${yIn}`);
+  });
+  if (n > 1) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#E0A54A" stroke-width="2" stroke-dasharray="4 3"/>`;
+  s += `<line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="#E2E6EE"/></svg>`;
+  return s;
+}
+
+function barRow(label, c) {
+  const r = c.rate, cls = r >= 80 ? '' : r >= 60 ? 'mid' : 'low';
+  return `<div class="barrow"><div class="lbl">${esc(label)}</div><div class="track"><div class="fill ${cls}" style="width:${r}%"></div></div><div class="val">${c.in}/${c.in + c.Absent} · ${r}%</div></div>`;
+}
+
+function personRow(m, id, status, cls, tagCls) {
+  const b = m.boys[id];
+  const t = tagCls || ({ Absent: 'a', Late: 'l', Excused: 'e', Present: 'p' }[status] || 'a');
+  return `<div class="person"><button onclick="showBoyStats('${esc(id)}')">${esc(b ? b.name : id)} <span class="muted">${esc(cls || (b && b.cls) || 'No class')}</span></button><span class="tag ${t}">${esc(status)}</span></div>`;
+}
+
+/* Absent sessions in a row for one boy, counting back from `end` (sessions he wasn't marked are skipped). */
+function streakTo(m, id, end) {
+  const rec = m.byBoy[id] || {};
+  const ds = Object.keys(rec).filter(dt => dt <= end).sort().reverse();
+  let n = 0;
+  for (const dt of ds) { if (rec[dt] === 'Absent') n++; else if (rec[dt] === 'Excused') continue; else break; }
+  return n;
+}
+
+function renderStatsSearch() {
+  const out = document.getElementById('searchOut');
+  if (!out || !state.st.data) return;
+  const q = normName(state.st.q);
+  if (q.length < 2) { out.innerHTML = ''; return; }
+  const m = statsModel();
+  const hits = m.d.boys.filter(b => normName(b.name).includes(q) || b.id.toLowerCase().includes(q)).slice(0, 8);
+  out.innerHTML = `<div class="card">${hits.length ? hits.map(b => personRow(m, b.id, b.active ? 'view' : 'removed', b.cls, b.active ? 'e' : 'a')).join('') : '<div class="empty">No boy with that name.</div>'}</div>`;
+}
+
+function showBoyStats(id) {
+  const m = statsModel();
+  const b = m.boys[id] || { name: id, cls: '' };
+  const rec = m.byBoy[id] || {};
+  const ds = m.dates.filter(dt => rec[dt]);
+  const c = countDay(ds.map(dt => ({ status: rec[dt] })));
+  const streak = streakTo(m, id, m.dates[m.dates.length - 1] || '');
+  $('#modalRoot').innerHTML = `
+  <div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet">
+    <h2>${esc(b.name)}</h2><p>${esc(id)} · ${esc(b.cls || 'No class')}${b.active === false ? ' · removed from list' : ''}</p>
+    <div class="mini" style="margin-top:0"><div><b>${c.in}/${c.in + c.Absent}</b>attended</div><div><b>${c.rate}%</b>rate</div><div><b>${c.Late}</b>late</div><div><b>${streak}</b>absent in a row</div></div>
+    <div class="dots">${m.dates.map(dt => `<div class="dot"><i class="${esc(rec[dt] || '')}"></i>${esc(SHORT(dt))}</div>`).join('')}</div>
+    <div class="muted" style="margin:10px 0 4px">🟢 present · 🟠 late · 🔴 absent · 🔵 excused · ⚪ not marked</div>
+    <div class="actions"><button class="secondary" onclick="closeModal()">Close</button></div>
+  </div></div>`;
+}
+
+/* ===== Wire up ===== */
+$('#saveBtn').addEventListener('click', saveClass);
+$('#topBtn').addEventListener('click', () => state.view === 'class' ? goBack() : state.view === 'stats' ? openStats(true) : load());
+if (tg) try { tg.BackButton.onClick(goBack); } catch (_) {}
+load();
+</script>
+</body>
+</html>
